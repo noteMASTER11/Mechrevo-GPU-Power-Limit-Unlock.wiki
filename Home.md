@@ -1,39 +1,52 @@
-# MECHREVO RTX 5080 Laptop: 225 W on Linux
+# NVIDIA Laptop GPU Power Policy on Linux
 
-The tested MECHREVO RTX 5080 Laptop successfully reached a 225 W enforced power policy on Linux. Fresh v6 boot readback showed MAX, FE MAX, UPPER and CURRENT at 225000 mW, with NVML reporting an enforced limit of 225 W. The owner subsequently reported that the FurMark test worked: “We did it. It works.”
+V11 is the first live-validated implementation in this project that discovers the active NVIDIA GSP power-policy topology without stored heap addresses or member offsets, applies the complete Linux-side contract, and resolves the modified state again after activation.
 
-These are two distinct pieces of evidence: recorded software policy readback and a user-reported successful load test. A corresponding 7680 × 4320 FurMark log records 812 frames over approximately 38.6 seconds, average 21 FPS, maximum GPU temperature 59°C, and normal shutdown. It contains no sampled power trace or artifact-count result. This wiki does not claim a measured performance gain or independently measured 225 W consumption.
+On the tested MECHREVO YAOSHI Series-X6AR55xY with an RTX 5080 Laptop GPU, V11 produced:
 
-## Start here
+| Field | Stock | Active V11 |
+|---|---:|---:|
+| Total ceiling / MAX | 175000 mW | 250000 mW |
+| Base/internal | 150000 mW | 225000 mW |
+| CURRENT | 80000 mW in the captured boot | 225000 mW |
+| Type07 Entry 13 | 210000 | 250000 |
+| Type07 Entry 14 | 60000 | 100000 |
 
-- Follow the repository's [installation and operation guide](https://github.com/noteMASTER11/Mechrevo-GPU-Power-Limit-Unlock/blob/main/docs/INSTALL.md) for the runnable deployment sequence.
-- Read [[How-It-Works]] for the host RMAPI, GSP heap and cTGP chain.
-- Read [[GPU-access-and-limit-discovery]] for how live objects and limits were identified.
-- Read [[Validation-and-evidence]] for what each experiment actually establishes.
-- Read [[Recovery-and-Troubleshooting]] before operating the experimental boot entry.
-- Read [[Porting-and-compatibility]] before adapting anything to a different machine or driver.
-- Read [[Research-history-and-references]] for v1–v6 and the abandoned approaches.
+The transaction made 16 protected-heap writes, invoked NVIDIA's original cTGP offset and mode controls, performed zero rollback writes, and passed post-activation semantic resolution. FurMark peaked at 209.63 W across the recorded workload set. There were no Xid errors, PMU halt, hardware brake, or board-limit events.
+
+```mermaid
+flowchart LR
+    A[Dedicated V11 boot] --> B[Open NVIDIA module + GSP]
+    B --> C[Bounded protected-memory snapshot]
+    C --> D[Semantic topology resolver]
+    D --> E{Exactly one coherent contract?}
+    E -- no --> F[Fail closed: zero writes]
+    E -- yes --> G[16 guarded writes]
+    G --> H[Original GSP cTGP controls]
+    H --> I[Post-state semantic resolution]
+    I --> J[CURRENT 225 W / MAX 250 W]
+```
 
 ## Tested configuration
 
-| Component | Recorded identity |
-| --- | --- |
-| Laptop | MECHREVO YAOSHI Series-X6AR55xY |
+| Component | Value |
+|---|---|
 | GPU | NVIDIA GeForce RTX 5080 Laptop GPU |
 | PCI / subsystem | `10de:2c19` / `1d05:6041` |
 | Kernel | `7.2.6-1-cachyos` |
 | NVIDIA open module and GSP | `615.71.09` |
+| NVIDIA source | `61dcc93722ecb418bb5f2e00923f05b4b8051dd1` |
 | VBIOS | `98.03.5E.00.5C` |
 | BIOS | `N.1.13MRO16` |
-| NVIDIA source commit | `61dcc93722ecb418bb5f2e00923f05b4b8051dd1` |
-| GSP firmware SHA256 | `c420726d2c76c55f028a59f67ebd7a906563ef807c945bb3baa9e88c36bf334b` |
 
-The ordinary 175 W ceiling was changed in live GSP policy objects. NVIDIA's original internal cTGP commands then requested CURRENT at 225 W. The selected v6 boot uses a dedicated module/initramfs. Software that controls TGP must be disabled to avoid competing policy writes. No EEPROM was flashed; the successful path does not depend on a modified VBIOS.
+## Read next
 
-The implementation is specific to the tested identities and layouts. Similar branding, another RTX 5080 Laptop, or an RTX 5090 does not establish compatibility. The service makes one attempt per selected boot; persistence through suspend, reset, firmware override or reinitialization is not established.
+- [[Architecture-and-Data-Flow]] explains the host, RM, GSP, and policy layers.
+- [[Semantic-Resolver]] documents address-free discovery and the write contract.
+- [[Installation-and-Operation]] contains the reproducible workflow.
+- [[Power-Policy-and-SW-Power-Cap]] explains CURRENT, MAX, rails, and the remaining 203–210 W observation.
+- [[Validation-and-Evidence]] separates observed facts from inference.
+- [[Research-History]] records the discarded and successful approaches.
+- [[Recovery-and-Porting]] defines failure handling and compatibility boundaries.
 
-## Documentation and source
-
-The canonical wiki source is [docs/wiki](https://github.com/noteMASTER11/Mechrevo-GPU-Power-Limit-Unlock/tree/main/docs/wiki) in the main repository. Historical research files retain statements accurate at their original checkpoint. For example, v5 demonstrated reversible ceiling writes while CURRENT stayed at 145 W; that is not the later v6 result.
-
-Published evidence is sanitized. Raw GPU memory, NVLOG archives, private journals, credentials, firmware binaries and generated boot images are not part of this documentation.
+The [main repository](https://github.com/noteMASTER11/Mechrevo-GPU-Power-Limit-Unlock) contains only maintained code, build tooling, tests, and the production patch. Raw GPU heap pages, private logs, firmware, credentials, modules, and initramfs images are not published.

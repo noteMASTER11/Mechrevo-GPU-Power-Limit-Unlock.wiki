@@ -1,12 +1,12 @@
-**MECHREVO RTX 5080 Laptop · Linux 225 W**
+**Linux NVIDIA GSP Power Policy**
 
 - [[Home]]
-- [Install and operate](https://github.com/noteMASTER11/Mechrevo-GPU-Power-Limit-Unlock/blob/main/docs/INSTALL.md)
-- [[How-It-Works]]
-- [[GPU-access-and-limit-discovery]]
-- [[Validation-and-evidence]]
-- [[Recovery-and-Troubleshooting]]
-- [[Porting-and-compatibility]]
-- [[Research-history-and-references]]
+- [[Architecture-and-Data-Flow]]
+- [[Semantic-Resolver]]
+- [[Installation-and-Operation]]
+- [[Power-Policy-and-SW-Power-Cap]]
+- [[Validation-and-Evidence]]
+- [[Research-History]]
+- [[Recovery-and-Porting]]
 
-[Repository](https://github.com/noteMASTER11/Mechrevo-GPU-Power-Limit-Unlock) · [Wiki source](https://github.com/noteMASTER11/Mechrevo-GPU-Power-Limit-Unlock/tree/main/docs/wiki)
+[Source repository](https://github.com/noteMASTER11/Mechrevo-GPU-Power-Limit-Unlock)
