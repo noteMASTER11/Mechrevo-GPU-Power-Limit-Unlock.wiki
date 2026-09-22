@@ -44,11 +44,15 @@ codex.semantic_tgp=250-v11
 
 Use verbose boot arguments: remove `quiet` and `splash`, disable Plymouth, and enable systemd status output. Install `src/runtime/mechrevo-semantic-tgp.service`. Install `src/runtime/nvidia-powerd-semantic-tgp.conf` as a drop-in for `nvidia-powerd.service`; it disables Dynamic Boost only when the dedicated V11 token is present.
 
+Install `src/runtime/uccd-wait-nvml-v11` as `/usr/local/libexec/uccd-wait-nvml-v11` and `src/runtime/uccd-v11-nvml-order.conf` as an `uccd.service` drop-in. UCC otherwise may start before NVIDIA's driver is ready, receive `NVML_ERROR_DRIVER_NOT_LOADED`, and keep temperature, clock, and power telemetry empty for that daemon session. The guard waits only in a V11 boot and leaves ordinary boots unchanged.
+
 Keep a stock boot entry that uses distribution modules and no V11 token.
 
 ## 5. Yield TGP ownership
 
 Before booting V11, configure software that writes GPU TGP to stop doing so. Do not disable unrelated platform controls. On the tested host UCC remained active and **Max TGP** yielded GPU TGP ownership while system profiles, fans, and water-cooler support continued to work.
+
+`nvidia-powerd` is the Dynamic Boost policy daemon, not the provider of NVML telemetry. It has no supported read-only mode. GPU readings remain available through the driver when UCC initializes NVML after the driver becomes ready.
 
 ## 6. Verify before load
 
